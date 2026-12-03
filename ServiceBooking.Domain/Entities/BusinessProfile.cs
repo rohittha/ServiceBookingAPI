@@ -27,6 +27,38 @@ public class BusinessProfile : BaseEntity, IAggregateRoot
         Name = name;
         LogoUrl = logoUrl;
     }
+
+
+    // =========================================================================
+    // 3. RECONSTITUTE METHOD (Used by Persistence & Cache rehydration)
+    // =========================================================================
+    public static BusinessProfile Reconstitute(
+        string id,
+        string name,
+        string? logoUrl,
+        IEnumerable<Employee>? employees = null,
+        IEnumerable<ServiceCategory>? categories = null)
+    {
+        var profile = new BusinessProfile
+        {
+            Id = id,
+            Name = name,
+            LogoUrl = logoUrl
+        };
+
+        if (employees != null)
+        {
+            profile._employees.AddRange(employees);
+        }
+
+        if (categories != null)
+        {
+            profile._serviceCategories.AddRange(categories);
+        }
+
+        return profile;
+    }
+
     public void UpdateName(string name)
     {
         if (string.IsNullOrWhiteSpace(name)) throw new ArgumentException("Name is required");
@@ -91,7 +123,7 @@ public class BusinessProfile : BaseEntity, IAggregateRoot
     }
 
     // DDD: Use a method to perform the update
-    public void UpdateDetails(string logoUrl, string name, List<Employee> employees, List<ServiceCategory> categories)
+    public void UpdateDetails(string? logoUrl, string name, List<Employee> employees, List<ServiceCategory> categories)
     {
         // Add business validation here
         if (string.IsNullOrWhiteSpace(name))
@@ -105,4 +137,5 @@ public class BusinessProfile : BaseEntity, IAggregateRoot
         // In DDD, you might also trigger a Domain Event here
         // AddDomainEvent(new BusinessProfileUpdated(this));
     }
+
 }

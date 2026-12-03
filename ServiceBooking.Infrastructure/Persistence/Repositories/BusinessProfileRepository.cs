@@ -14,7 +14,7 @@ public class BusinessProfileRepository : IBusinessProfileRepository
         _context = context;
     }
 
-    async Task<BusinessProfile?> IBusinessProfileRepository.GetByIdAsync(string id, CancellationToken cancellationToken)
+    public async Task<BusinessProfile?> GetByIdAsync(string id, CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(id))
             return null;
@@ -27,7 +27,9 @@ public class BusinessProfileRepository : IBusinessProfileRepository
             .SingleOrDefaultAsync(bp => bp.Id == id, cancellationToken);
     }
 
-    Task IBusinessProfileRepository.UpdateAsync(BusinessProfile businessProfile, CancellationToken cancellationToken)
+
+
+    public Task UpdateAsync(BusinessProfile businessProfile, CancellationToken cancellationToken)
     {
         _context.BusinessProfiles.Update(businessProfile);
         return Task.CompletedTask;

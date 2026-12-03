@@ -23,6 +23,17 @@ public class Employee
         Position = position;
     }
 
+    // 3. DDD Reconstitution method for DB / Redis hydration
+    public static Employee Reconstitute(string id, string name, string email)
+    {
+        return new Employee
+        {
+            Id = id,
+            Name = name,
+            Email = Email.Create(email)
+        };
+    }
+
     public void AssignService(string serviceId)
     {
         if (!_serviceIds.Contains(serviceId))

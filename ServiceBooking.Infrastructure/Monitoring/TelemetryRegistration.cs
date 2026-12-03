@@ -2,13 +2,11 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using OpenTelemetry.Resources;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+using OpenTelemetry.Trace;
+using ServiceBooking.Infrastructure.Monitoring;
 
 namespace ServiceBooking.Infrastructure.Monitoring;
+
 public static class TelemetryRegistration
 {
     public static IServiceCollection AddInfrastructureTelemetry(this IServiceCollection services, IConfiguration configuration)
@@ -19,6 +17,11 @@ public static class TelemetryRegistration
             .UseAzureMonitor(options =>
             {
                 options.ConnectionString = configuration["APPLICATIONINSIGHTS_CONNECTION_STRING"];
+            })
+            .WithTracing(tracing =>
+            {
+                // Register your custom ActivitySource
+                tracing.AddSource(TelemetryConstants.ActivitySourceName);
             })
             .ConfigureResource(resourceBuilder =>
                 resourceBuilder.AddAttributes(new Dictionary<string, object> {

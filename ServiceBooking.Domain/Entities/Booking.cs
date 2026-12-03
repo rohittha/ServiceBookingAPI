@@ -1,6 +1,7 @@
 ﻿using ServiceBooking.Domain.Common;
 using ServiceBooking.Domain.Events;
 using ServiceBooking.Domain.ValueObjects;
+using System.Diagnostics;
 
 namespace ServiceBooking.Domain.Entities;
 
@@ -28,6 +29,11 @@ public class Booking : BaseEntity, IAggregateRoot
         EmployeeId = employeeId;
         BookingDateTime = dateTime;
         CustomerEmail = customerEmail;
+
+        // Attach entity attributes to the active OpenTelemetry span
+        Activity.Current?.SetTag("booking.id", Id);
+        Activity.Current?.SetTag("booking.business_id", BusinessId);
+        Activity.Current?.SetTag("booking.customer_email", CustomerEmail.Value);
 
         AddDomainEvent(new BookingCreatedEvent(this));
     }

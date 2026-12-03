@@ -25,6 +25,18 @@ public class Service
         Duration = duration;
     }
 
+    // Reconstitute converts the integer minutes back into the Duration Value Object
+    public static Service Reconstitute(string id, string name, decimal price, int durationMinutes)
+    {
+        return new Service
+        {
+            Id = id,
+            Name = name,
+            Price = price,
+            Duration = Duration.FromMinutes(durationMinutes)
+        };
+    }
+
     // Example of domain logic: Updating price
     public void UpdatePrice(decimal newPrice)
     {

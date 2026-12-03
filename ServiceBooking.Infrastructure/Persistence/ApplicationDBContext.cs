@@ -1,11 +1,13 @@
-﻿using System.Reflection;
-using MediatR;
+﻿using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using ServiceBooking.Application.Common.Interfaces;
 using ServiceBooking.Domain.Common;
 using ServiceBooking.Domain.Entities;
 using ServiceBooking.Domain.ValueObjects;
+using ServiceBooking.Infrastructure.Monitoring;
+using System.Diagnostics;
+using System.Reflection;
 
 namespace ServiceBooking.Infrastructure.Persistence;
 
@@ -75,6 +77,13 @@ public class ApplicationDbContext : DbContext, IUnitOfWork
             .SelectMany(e => e.Entity.DomainEvents)
             .ToList();
 
+
+        if (!domainEvents.Any()) return 0;
+
+        // Start a dedicated span for domain event dispatching
+        using var activity = TelemetryConstants.ActivitySource.StartActivity("DispatchDomainEvents");
+        activity?.SetTag("events.count", domainEvents.Count);
+
         entitiesWithEvents.ForEach(e => e.Entity.ClearDomainEvents());
 
         // 2. Persist state to the Database
@@ -85,9 +94,21 @@ public class ApplicationDbContext : DbContext, IUnitOfWork
         {
             foreach (var domainEvent in domainEvents)
             {
+                var eventType = domainEvent.GetType().Name;
+                activity?.AddEvent(new ActivityEvent($"Dispatching {eventType}"));
                 await _mediator.Publish((object)domainEvent, cancellationToken);
             }
         }
+
+        // Start a custom OpenTelemetry Span
+        //using var activity = TelemetryConstants.ActivitySource.StartActivity("DispatchDomainEvents");
+        //activity?.SetTag("events.count", domainEvents.Count);
+
+        //foreach (var domainEvent in domainEvents)
+        //{
+        //    var eventType = domainEvent.GetType().Name;
+        //    activity?.AddEvent(new ActivityEvent("DispatchingEvent", tags: new ActivityTagsCollection { { "event.type", eventType } }));
+        //}
 
         return result;
     }
@@ -101,26 +122,26 @@ public class ApplicationDbContext : DbContext, IUnitOfWork
 
 
     // --- 3. DISPATCH METHOD CASTING TO (object) ---
-    private async Task DispatchDomainEventsAsync(CancellationToken cancellationToken)
-    {
-        if (_mediator == null) return;
+    //private async Task DispatchDomainEventsAsync(CancellationToken cancellationToken)
+    //{
+    //    if (_mediator == null) return;
 
-        var entitiesWithEvents = ChangeTracker.Entries<BaseEntity>()
-            .Where(e => e.Entity.DomainEvents.Any())
-            .Select(e => e.Entity)
-            .ToList();
+    //    var entitiesWithEvents = ChangeTracker.Entries<BaseEntity>()
+    //        .Where(e => e.Entity.DomainEvents.Any())
+    //        .Select(e => e.Entity)
+    //        .ToList();
 
-        var domainEvents = entitiesWithEvents
-            .SelectMany(e => e.DomainEvents)
-            .ToList();
+    //    var domainEvents = entitiesWithEvents
+    //        .SelectMany(e => e.DomainEvents)
+    //        .ToList();
 
-        entitiesWithEvents.ForEach(e => e.ClearDomainEvents());
+    //    entitiesWithEvents.ForEach(e => e.ClearDomainEvents());
 
-        foreach (var domainEvent in domainEvents)
-        {
-            await _mediator.Publish(domainEvent, cancellationToken);
-        }
-    }
+    //    foreach (var domainEvent in domainEvents)
+    //    {
+    //        await _mediator.Publish(domainEvent, cancellationToken);
+    //    }
+    //}
 }
 
 public class EmailConverter : ValueConverter<Email, string>

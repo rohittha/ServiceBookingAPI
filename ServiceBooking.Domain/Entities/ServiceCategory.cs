@@ -30,4 +30,24 @@ public class ServiceCategory
 
         _services.Add(new Service(name, description, price, duration));
     }
+
+    // Reconstitutes the category and populates the private backing field `_services`
+    public static ServiceCategory Reconstitute(
+        string id,
+        string name,
+        IEnumerable<Service>? services = null)
+    {
+        var category = new ServiceCategory
+        {
+            Id = id,
+            Name = name
+        };
+
+        if (services != null)
+        {
+            category._services.AddRange(services);
+        }
+
+        return category;
+    }
 }
